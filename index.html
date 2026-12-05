@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blue Bee Hive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a friendly clubhouse for players of every Blue Bee Studios game, lively but easy to read mid-game
+   IDEA a beehive: each game is a hexagon cell on the left rail, the chat is the busy middle of the hive
+   PICTURE the live conversation itself, with friends' faces and what they are playing beside it
+   COLOUR graphite #0c0f12 ground shared with Magnetic Playground, Blue Bee blue #2f7bf0, honey #ffc93c, each game its own cell colour
+   TYPE Barlow Condensed 700 + Barlow; LAYOUT rail, chats, conversation, friends; 1100px: friends slide in; 760px: rail and chats slide in */
+:root{color-scheme:dark;--bg:#0c0f12;--panel:#14191e;--panel2:#1b2128;--line:#2a323b;--ink:#eef1f4;--dim:#9aa5b1;--blue:#2f7bf0;--sky:#5aa9ff;--honey:#ffc93c;--yel:#ffd75e;--red:#e5383b;--green:#3ccf6e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{font:500 14px Barlow,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:38px;cursor:pointer}
+button:hover{border-color:#46515d;background:#222a32}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+button.on{background:#2b2418;border-color:var(--honey);color:#ffe3a3}
+button.pri{background:var(--blue);border-color:#4d8ff5;color:#fff;font-weight:600}
+button.pri:hover{background:#3d86f7}
+button.bad{color:#ffb3b5}
+button.link{background:none;border:0;padding:4px 0;min-height:0;color:var(--sky);text-decoration:underline}
+button:disabled{opacity:.5;cursor:default}
+input.f{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;min-height:44px}
+label.l{display:block;font-weight:600;margin:12px 0 4px}
+a.btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font:600 14px Barlow,sans-serif;border-radius:8px;padding:8px 14px;min-height:38px;background:var(--blue);color:#fff;border:1px solid #4d8ff5}
+a.btn:hover{background:#3d86f7}
+/* splash: same as Magnetic Playground */
+#splash{position:fixed;inset:0;z-index:60;background:#fff;display:grid;place-items:center;transition:opacity 3s ease-in-out;cursor:pointer;user-select:none;-webkit-user-select:none}
+#splash.out{opacity:0;pointer-events:none}
+#splash>div{text-align:center;animation:splashIn 2.5s ease-in-out both}
+#splash svg{width:min(200px,48vw);height:auto;display:block;margin:0 auto 16px;transform:rotate(8deg);filter:drop-shadow(0 14px 10px rgba(16,35,63,.18))}
+#splash small{display:block;font:600 15px Barlow,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#6b7580}
+#splash b{display:block;font:700 clamp(38px,9vw,60px)/1.05 "Barlow Condensed",sans-serif;color:#10233f}
+#splash b span{color:#2f7bf0}#splash b i{font-style:normal;color:#e0a100}
+@keyframes splashIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#splash>div{animation:none}}
+/* cards: same as Magnetic Playground's level picker */
+.ov{position:fixed;inset:0;background:rgba(4,6,8,.82);display:grid;place-items:center;z-index:20;padding:16px;overflow:auto}
+.ov.top{z-index:25;background:var(--bg)}
+.ov[hidden]{display:none}
+.ov>div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:820px;width:100%}
+.ov>div.narrow{max-width:480px}
+.ov h2{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px}
+.ov h3{font:700 20px "Barlow Condensed",sans-serif;margin:18px 0 6px}
+.ov p{color:var(--dim);margin:0 0 14px}
+.ov .err{color:#ffb08a;min-height:20px;margin:8px 0 0}
+.lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.lv button{text-align:left;padding:14px;min-height:120px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.lv button svg{width:40px;height:40px}
+.lv b{font:700 24px "Barlow Condensed",sans-serif}
+.lv span{color:var(--dim);font-size:14px}
+.lv button.on span{color:#e8d6ad}
+.credit{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.credit svg{width:50px;height:50px;flex:none;filter:drop-shadow(0 2px 6px rgba(61,139,255,.35))}
+.credit small{display:block;font:600 11px Barlow,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.credit b{display:block;font:700 24px/1 "Barlow Condensed",sans-serif;color:#eef1f4}
+.credit b span{color:#5aa9ff}.credit b i{font-style:normal;color:#ffc93c}
+.ovtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 200px}
+.or{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:13px;margin:16px 0 4px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.code{font:700 clamp(34px,8vw,46px)/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;color:var(--honey);margin:4px 0 10px}
+.list .p{border-radius:10px}
+.chk{display:flex;align-items:center;gap:10px;padding:6px 4px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{display:flex;align-items:center;gap:6px;border-radius:18px;padding:5px 12px 5px 6px}
+.chips svg{width:24px;height:24px}
+/* app frame */
+#app{display:grid;height:100%;grid-template-columns:76px 250px minmax(0,1fr) 260px;grid-template-rows:auto minmax(0,1fr)}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font:700 30px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0 auto 0 0;white-space:nowrap;display:flex;align-items:center;gap:8px}
+h1 b{color:var(--sky)}h1 i{font-style:normal;color:var(--honey)}
+.hbee svg{width:34px;height:34px;display:block;filter:drop-shadow(0 1px 4px rgba(61,139,255,.4))}
+#status{display:flex;align-items:center;gap:8px}#status svg{width:22px;height:22px}
+#addbtn{position:relative}
+.badge{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font:700 12px/20px Barlow,sans-serif;padding:0 5px}
+#mebtn{padding:4px;border-radius:50%;min-height:0}
+.navbtn{display:none}
+#rail{background:#0a0d10;border-right:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:10px;overflow-y:auto}
+#rail button{position:relative;width:54px;height:54px;padding:0;border:0;background:none;border-radius:14px}
+#rail button svg{width:54px;height:54px;transition:transform .15s}
+#rail button:hover svg{transform:scale(1.06)}
+#rail button.cur::before{content:"";position:absolute;left:-11px;top:10px;bottom:10px;width:5px;border-radius:0 4px 4px 0;background:var(--honey)}
+#rail .sep{width:34px;height:2px;background:var(--line);border-radius:2px}
+.dot{position:absolute;right:2px;top:2px;width:13px;height:13px;border-radius:50%;background:var(--red);border:3px solid #0a0d10}
+#chans{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto;padding-bottom:16px}
+#chans h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0;padding:14px 14px 4px}
+#chans .sub{color:var(--dim);font-size:13px;padding:0 14px 10px;margin:0}
+#chans .play{padding:0 14px 6px}
+#chans h3{display:flex;justify-content:space-between;align-items:center;font:600 13px Barlow,sans-serif;color:var(--dim);margin:12px 8px 4px 14px}
+#chans h3 button{min-height:30px;padding:2px 10px;font-size:13px}
+.ch{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:1px 8px;padding:6px 8px;min-height:44px;text-align:left;background:none;border:1px solid transparent;color:var(--dim)}
+.ch:hover{background:var(--panel2);border-color:transparent;color:var(--ink)}
+.ch.cur{background:#232b34;color:var(--ink)}
+.ch.new{color:var(--ink);font-weight:600}
+.ch .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch .nm small{display:block;font-weight:400;font-size:12px;color:#7d8894;overflow:hidden;text-overflow:ellipsis}
+.ch i{font-style:normal;width:9px;height:9px;border-radius:50%;background:var(--red);flex:none}
+.ch svg{width:28px;height:28px;flex:none}
+.av{width:28px;height:28px;border-radius:50%;flex:none;display:inline-grid;place-items:center;font:700 13px Barlow,sans-serif;color:#0c0f12;text-transform:uppercase}
+.avw{position:relative;flex:none;display:inline-flex}
+.avw .on{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:var(--green);border:2px solid var(--panel)}
+.empty{color:var(--dim);font-size:13px;padding:4px 16px 8px;margin:0}
+#chat{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg)}
+#chathd{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:58px}
+#chathd h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chathd p{margin:0;color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chathd>div{flex:1}
+#chathd svg{width:30px;height:30px;flex:none}
+#msgs{overflow-y:auto;padding:12px 0 8px;display:flex;flex-direction:column}
+.start{padding:18px 18px 14px;margin-top:auto}
+.start svg{width:56px;height:56px}
+.start .av{width:56px;height:56px;font-size:22px}
+.start h3{font:700 28px/1.1 "Barlow Condensed",sans-serif;margin:6px 0 4px}
+.start p{color:var(--dim);margin:0 0 10px;max-width:60ch}
+.m{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 12px;padding:2px 18px}
+.m:hover{background:#11161b}
+.m.first{margin-top:12px}
+.m .av{width:40px;height:40px;grid-row:span 2;font-size:16px}
+.m .who{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.m .who b{font-weight:600}
+.m .who small{color:#7d8894;font-size:13px}
+.m .tx{white-space:pre-wrap;overflow-wrap:anywhere;color:#dfe4ea}
+.m:not(.first) .tx{grid-column:2}
+.m.shout .tx{font:700 20px/1.2 "Barlow Condensed",sans-serif;color:var(--honey)}
+.m .act{position:absolute;right:14px;top:-4px;display:none;min-height:28px;padding:2px 10px;font-size:13px}
+.m:hover .act,.m .act:focus-visible{display:block}
+.day{display:flex;align-items:center;gap:10px;color:#7d8894;font-size:13px;margin:16px 18px 0}
+.day::before,.day::after{content:"";flex:1;height:1px;background:var(--line)}
+#typing{min-height:20px;padding:0 18px;color:var(--dim);font-size:13px}
+#compose{padding:0 16px 14px}
+#compose[hidden]{display:none}
+.shouts{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.shouts button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:16px}
+.box{display:flex;align-items:flex-end;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px}
+.box textarea{flex:1;border:0;background:none;resize:none;padding:8px;font-size:16px;line-height:1.4;max-height:140px;outline:none}
+.box button{min-height:40px;min-width:44px}
+#mic.live{background:#3a1416;border-color:var(--red);color:#ffb3b5}
+#note{color:var(--dim);font-size:13px;margin:6px 2px 0;min-height:18px}
+#note.warn{color:#ffb08a}
+#people{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding-bottom:16px}
+#people h3,.ov .list h3{font:600 13px Barlow,sans-serif;color:var(--dim);margin:14px 14px 4px}
+.p{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 14px;min-height:50px}
+.p:hover{background:var(--panel2)}
+.p>div{flex:1;overflow:hidden;cursor:pointer}
+.p b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p small{display:block;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p .av{width:34px;height:34px}
+.p button{min-height:36px;padding:4px 10px}
+.p.off{opacity:.55}
+.who{padding:0 14px;color:var(--dim);font-size:14px}
+#veil{display:none}
+@media (max-width:1100px){
+  #app{grid-template-columns:76px 250px minmax(0,1fr)}
+  #people{position:fixed;right:0;top:0;bottom:0;width:min(300px,86vw);z-index:15;transform:translateX(100%);transition:transform .2s;box-shadow:-10px 0 30px rgba(0,0,0,.5)}
+  #app.ppl #people{transform:none}
+  #pplbtn{display:inline-flex}
+  #app.ppl #veil,#app.nav #veil{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:14}
+}
+@media (max-width:760px){
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  header{padding:8px 12px;gap:8px}
+  h1{font-size:24px}
+  .hbee svg{width:28px;height:28px}
+  #status .lbl,#tts{display:none}
+  #rail,#chans{position:fixed;top:0;bottom:0;z-index:15;transform:translateX(-120%);transition:transform .2s}
+  #rail{left:0;width:76px}
+  #chans{left:76px;width:min(270px,calc(100vw - 96px))}
+  #app.nav #rail,#app.nav #chans{transform:none}
+  #navbtn{display:inline-flex}
+  #chat{grid-column:1}
+  .m{padding:2px 12px}
+  .ovtop{flex-direction:column}
+  .ov>div{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){#rail button svg,#people,#rail,#chans{transition:none}}
+</style>
+</head>
+<body>
+<div id="splash" role="img" aria-label="Made by Blue Bee Studios"><div><span id="sbee"></span><small>Made by</small><b><span>Blue</span> <i>Bee</i> Studios</b></div></div>
+<div id="app">
+  <header>
+    <button class="navbtn" id="navbtn" aria-label="Games and chats">☰</button>
+    <h1><span class="hbee" title="Blue Bee Studios"></span><b>Blue Bee</b> <i>Hive</i></h1>
+    <button id="status" title="Change what you're playing"></button>
+    <button id="tts" hidden title="Read new messages out loud while you play">Read aloud: off</button>
+    <button id="addbtn">Add friends</button>
+    <button class="navbtn" id="pplbtn">Friends</button>
+    <button id="mebtn" title="Your account" aria-label="Your account"></button>
+  </header>
+  <nav id="rail" aria-label="Games"></nav>
+  <aside id="chans" aria-label="Chats"></aside>
+  <main id="chat">
+    <div id="chathd"></div>
+    <div id="msgs" aria-live="polite"></div>
+    <div id="compose" hidden>
+      <div id="typing"></div>
+      <div class="shouts" id="shouts" aria-label="Quick shouts"></div>
+      <form class="box" id="form">
+        <textarea id="text" rows="1" maxlength="1000" placeholder="Message" aria-label="Message"></textarea>
+        <button type="button" id="mic" hidden title="Talk instead of typing">Talk</button>
+        <button type="submit" class="pri" id="send">Send</button>
+      </form>
+      <p id="note"></p>
+    </div>
+  </main>
+  <aside id="people" aria-label="Friends"></aside>
+  <div id="veil"></div>
+</div>
+
+<!-- sign in -->
+<div id="gate" class="ov top" hidden><div class="narrow">
+  <div class="credit" aria-label="Made by Blue Bee Studios"></div>
+  <div id="g-setup" hidden><h2>Almost ready</h2><p>The Hive isn't connected to its chat server yet. Check back soon.</p></div>
+  <div id="g-in" hidden>
+    <h2>Welcome to the Hive</h2>
+    <p>Chat with your friends while you play Blue Bee games. Sign in to start.</p>
+    <button class="pri" id="g-google" style="width:100%">Continue with Google</button>
+    <div class="or">or use your email</div>
+    <form id="g-form">
+      <label class="l" for="g-email">Email</label><input class="f" id="g-email" type="email" autocomplete="email" required>
+      <label class="l" for="g-pass">Password</label><input class="f" id="g-pass" type="password" autocomplete="current-password" minlength="6" required>
+      <div class="row" style="margin-top:14px"><button type="submit" class="pri" id="g-signin">Sign in</button><button type="button" id="g-create">Create account</button><button type="button" class="link" id="g-forgot">Forgot password?</button></div>
+    </form>
+    <p class="err" id="g-err" role="alert"></p>
+  </div>
+  <form id="g-name" hidden>
+    <h2>What should friends call you?</h2>
+    <p>This is the name your friends see. Don't use your full real name.</p>
+    <label class="l" for="g-nm">Your name</label><input class="f" id="g-nm" maxlength="24" required autocomplete="nickname">
+    <div class="row" style="margin-top:14px"><button type="submit" class="pri">Join the Hive</button><button type="button" class="link" id="g-out">Sign out</button></div>
+    <p class="err" id="g-nerr" role="alert"></p>
+  </form>
+</div></div>
+
+<!-- first screen -->
+<div id="pick" class="ov" hidden><div>
+  <div class="credit" aria-label="Made by Blue Bee Studios"></div>
+  <h2>What are you playing?</h2>
+  <p>Pick a game so your friends can see it and find you. You can change it any time at the top.</p>
+  <div class="lv" id="lv"></div>
+</div></div>
+
+<!-- add friends -->
+<div id="add" class="ov" hidden><div class="narrow">
+  <div class="ovtop"><h2>Add friends</h2><button data-close>Close</button></div>
+  <p>Swap friend codes. Only people you accept can message you.</p>
+  <h3>Your friend code</h3>
+  <div class="code" id="mycode"></div>
+  <button id="copycode">Copy my code</button> <span id="copied" class="who"></span>
+  <h3>Add a friend</h3>
+  <form class="row" id="addform"><input class="f" id="addcode" placeholder="ABCD-2345" maxlength="9" autocomplete="off" aria-label="Friend's code"><button class="pri" type="submit">Send request</button></form>
+  <p class="err" id="adderr" role="status"></p>
+  <div class="list" id="reqs"></div>
+</div></div>
+
+<!-- new group / add to group -->
+<div id="grp" class="ov" hidden><div class="narrow">
+  <div class="ovtop"><h2 id="grp-h">New group</h2><button data-close>Close</button></div>
+  <form id="grpform">
+    <div id="grp-meta">
+      <label class="l" for="grp-name">Group name</label><input class="f" id="grp-name" maxlength="40" required placeholder="Coilgun crew">
+      <label class="l">Game</label><div class="chips" id="grp-games"></div>
+    </div>
+    <label class="l">Friends</label><div id="grp-friends"></div>
+    <p class="err" id="grperr" role="status"></p>
+    <button class="pri" type="submit" id="grp-go">Make group</button>
+  </form>
+</div></div>
+
+<!-- a friend's card -->
+<div id="card" class="ov" hidden><div class="narrow" id="cardbody"></div></div>
+
+<!-- your account -->
+<div id="acct" class="ov" hidden><div class="narrow">
+  <div class="ovtop"><h2>Your account</h2><button data-close>Close</button></div>
+  <form id="acctform"><label class="l" for="acct-nm">Your name</label><div class="row"><input class="f" id="acct-nm" maxlength="24" required><button type="submit">Save</button></div></form>
+  <p class="err" id="accterr" role="status"></p>
+  <div class="list" id="blocked"></div>
+  <h3>Staying safe</h3>
+  <p>Only accept friend codes from people you know. If someone is mean, press their name, then Block or Report.</p>
+  <button class="bad" id="signout">Sign out</button>
+</div></div>
+
+<script>
+/* splash and logo run first, even if the chat server is slow */
+/* Blue Bee logo mark: flat, bold-outlined bee in a 120×120 box, head up (same as Magnetic Playground) */
+window.beeG=c=>`<defs><clipPath id="${c}c"><ellipse cx="60" cy="72" rx="17" ry="25"/></clipPath></defs>
+<g stroke="#10233f" stroke-width="3.5" stroke-linejoin="round">
+  <ellipse cx="38" cy="46" rx="18" ry="12" transform="rotate(-32 38 46)" fill="#e6f2ff"/>
+  <ellipse cx="82" cy="46" rx="18" ry="12" transform="rotate(32 82 46)" fill="#e6f2ff"/>
+  <path d="M55 95l5 11 5-11z" fill="#10233f"/>
+  <ellipse cx="60" cy="72" rx="17" ry="25" fill="#2f7bf0"/>
+</g>
+<g clip-path="url(#${c}c)" fill="#10233f"><rect x="40" y="66" width="40" height="7"/><rect x="40" y="81" width="40" height="7"/></g>
+<ellipse cx="60" cy="72" rx="17" ry="25" fill="none" stroke="#10233f" stroke-width="3.5"/>
+<path d="M51 56q3-6 8-7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M55 30q-4-11-12-14M65 30q4-11 12-14" fill="none" stroke="#10233f" stroke-width="3.5" stroke-linecap="round"/>
+<circle cx="42" cy="16" r="4.5" fill="#ffc93c" stroke="#10233f" stroke-width="3"/><circle cx="78" cy="16" r="4.5" fill="#ffc93c" stroke="#10233f" stroke-width="3"/>
+<circle cx="60" cy="38" r="13" fill="#10233f"/>`;
+window.beeSVG=c=>`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 5.6l46.9 27.2v54.4L60 114.4 13.1 87.2V32.8z" fill="#ffd45c" stroke="#c98f00" stroke-width="5.6" stroke-linejoin="round"/><g transform="translate(60 61) scale(.8) translate(-60 -61)">${beeG(c)}</g></svg>`;
+document.querySelectorAll(".credit").forEach((el,n)=>{el.innerHTML=beeSVG("bb"+n)+`<div><small>Made by</small><b><span>Blue</span> <i>Bee</i> Studios</b></div>`;});
+document.querySelector(".hbee").innerHTML=beeSVG("bbH");
+document.getElementById("sbee").outerHTML=beeSVG("bbS");
+/* opening splash: hold, then fade (same as Magnetic Playground) */
+{const sp=document.getElementById('splash');
+  const go=()=>{if(sp.classList.contains('out'))return;sp.classList.add("out");setTimeout(()=>sp.remove(),3100);};
+  sp.addEventListener('pointerdown',go);setTimeout(go,10000);}
+</script>
+
+<script type="module">
+/* ---------- Firebase (public web config; access is guarded by firestore.rules and database.rules.json) ---------- */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyAFi2ZWb3kWlPjTwlvAXu6y1cxdpAoq5yo",
+  authDomain:"blue-bee-hive.firebaseapp.com",
+  databaseURL:"https://blue-bee-hive-default-rtdb.firebaseio.com",
+  projectId:"blue-bee-hive",
+  storageBucket:"blue-bee-hive.firebasestorage.app",
+  messagingSenderId:"56074438428",
+  appId:"1:56074438428:web:b3190aa8e973b4c55b5cd9"
+};
+
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {getFirestore,doc,collection,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,serverTimestamp,writeBatch,runTransaction} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import {getDatabase,ref,set,remove,onValue,onDisconnect,serverTimestamp as rtNow} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+/* ---------- games: add a new Blue Bee game here ---------- */
+const GAMES=[
+  {k:"mp",name:"Magnetic Playground",blurb:"Build circuits, magnets and sparks on a glowing workbench.",c:"#e5383b",url:"https://zackdunn17-png.github.io/magnetic-playground/",
+   g:'<path d="M13 11v10a7 7 0 0 0 14 0V11h-5v10a2 2 0 0 1-4 0V11z" fill="#fff"/><path d="M13 11h5v4h-5zM22 11h5v4h-5z" fill="#2f6fe4"/>'},
+  {k:"ed",name:"Earth Defender",blurb:"Stand guard over the planet and fight off whatever comes for it.",c:"#1f9e7a",url:"https://zackdunn17-png.github.io/earth-defender/",
+   g:'<circle cx="20" cy="20" r="7.5" fill="#fff"/><path d="M15 18c2-2 4 0 5-2s3 1 4 3-2 4-4 3-3 1-5-1z" fill="#1f9e7a"/><ellipse cx="20" cy="20" rx="13" ry="4" fill="none" stroke="#fff" stroke-width="2" transform="rotate(-20 20 20)"/>'},
+  {k:"sr",name:"Skyshadow Realms",blurb:"A 3D fantasy RPG of forests, mountains, dungeons and a raid.",c:"#7b5cff",url:"https://zackdunn17-png.github.io/skyshadow-realms/",
+   g:'<path d="M8 29l8-12 5 7 4-5 7 10z" fill="#fff"/><path d="M16 17l2.5 3.5-2.5 1-2.3-1z" fill="#d9ceff"/><circle cx="27" cy="12" r="2.5" fill="#ffc93c"/>'},
+  {k:"cs",name:"Card Squad",blurb:"Scan your real sports cards, build a 5-player team and beat your friends.",c:"#f08a24",url:"",
+   g:'<rect x="11" y="11" width="13" height="18" rx="2" fill="#fff" opacity=".7" transform="rotate(-12 17 20)"/><rect x="16" y="10" width="13" height="18" rx="2" fill="#fff"/><path d="M22.5 14l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.5-2.5 1.5.6-2.8-2.1-1.9 2.8-.3z" fill="#f08a24"/>'}
+];
+const HANG={k:"hive",name:"Just hanging out",blurb:"Not in a game right now, just here to chat.",c:"#2f7bf0",g:'<path d="M12 14h16a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-8l-5 4v-4h-3a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#fff"/>'};
+const SHOUTS=["Come play with me!","GG!","Help!","One more round?","Brb","Wait for me!"];
+const COLORS=["#ffc93c","#5aa9ff","#ff8a7a","#7ee0a8","#c7a6ff","#ffb35c","#6fe3e3","#f7a8d8"];
+const CODECH="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const MAXGROUP=8;
+const gameOf=k=>GAMES.find(g=>g.k===k)||(k==="hive"?HANG:null);
+const hex=g=>`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l15.6 9v18L20 38 4.4 29V11z" fill="${g.c}" stroke="rgba(0,0,0,.35)" stroke-width="1.5" stroke-linejoin="round"/><path d="M20 4.5l13.4 7.7" stroke="rgba(255,255,255,.35)" stroke-width="1.5" fill="none"/>${g.g}</svg>`;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const ago=t=>{if(!t)return"a while ago";const s=(Date.now()-t)/1000;if(s<60)return"just now";if(s<3600)return Math.floor(s/60)+" min ago";if(s<86400)return Math.floor(s/3600)+" h ago";return Math.floor(s/86400)+" d ago";};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+const dayOf=t=>{const d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return"Today";n.setDate(n.getDate()-1);if(d.toDateString()===n.toDateString())return"Yesterday";return d.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"});};
+const ms=ts=>ts&&ts.toMillis?ts.toMillis():(typeof ts==="number"?ts:0);
+const cleanName=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,24);
+const fmtCode=c=>c?c.slice(0,4)+"-"+c.slice(4):"";
+const show=(id,on=true)=>{$(id).hidden=!on;};
+const bad=e=>{const c=e&&e.code||"";return c==="permission-denied"?"You can't do that.":c==="unavailable"?"Can't reach the Hive right now. Check your internet.":"Something went wrong. Try again.";};
+
+/* ---------- state ---------- */
+let fb=null,auth,fs,rt,me=null,myProf=null;
+let myGame=LS.get("hive-game")||"",server="home",cur=null;
+let friends={},fprof={},fstat={},chats={},msgs=[],reqIn=[],reqOut=[],blocked=[],typingIn={};
+let unsubs=[],friendUnsubs={},unsubMsgs=null,unsubTyping=null,started=Date.now(),ready=false;
+let readAloud=LS.get("hive-tts")==="1",audio=null;
+const readKey=cid=>"read-"+(me?me.uid:"")+"-"+cid;
+const lastRead=cid=>+(LS.get(readKey(cid))||0);
+const markRead=cid=>{const c=chats[cid];if(c&&c.last)LS.set(readKey(cid),String(ms(c.last.at)||Date.now()));};
+const unread=cid=>{const c=chats[cid];return !!(c&&c.last&&c.last.by!==me.uid&&ms(c.last.at)>lastRead(cid));};
+const dmId=f=>[me.uid,f].sort().join("_");
+const other=c=>c.members.find(u=>u!==me.uid);
+const nameOf=(uid,c)=>uid===me.uid?(myProf?myProf.name:"You"):(fprof[uid]&&fprof[uid].name)||(c&&c.names&&c.names[uid])||"Someone";
+const colorOf=uid=>uid===me.uid?(myProf&&myProf.color)||COLORS[0]:(fprof[uid]&&fprof[uid].color)||"#6b7580";
+const av=(uid,c)=>`<span class="av" style="background:${esc(colorOf(uid))}">${esc(nameOf(uid,c).slice(0,1))}</span>`;
+const online=uid=>fstat[uid]&&fstat[uid].state==="online";
+const playing=uid=>{const s=fstat[uid];if(!s)return"";if(s.state!=="online")return"Last here "+ago(s.last);const g=gameOf(s.game);return g&&g.k!=="hive"?"Playing "+g.name:"Online";};
+const chatTitle=c=>c.type==="dm"?nameOf(other(c),c):c.title;
+const sortedChats=filter=>Object.entries(chats).filter(([id,c])=>filter(c)).sort((a,b)=>(ms(b[1].last&&b[1].last.at)||ms(b[1].created))-(ms(a[1].last&&a[1].last.at)||ms(a[1].created)));
+
+/* ---------- render ---------- */
+function renderHeader(){
+  const g=gameOf(myGame)||HANG;$("#status").innerHTML=hex(g)+`<span class="lbl">${myGame&&myGame!=="hive"?"Playing "+esc(g.name):"Just hanging out"}</span>`;
+  const t=$("#tts");t.hidden=!("speechSynthesis" in window);t.classList.toggle("on",readAloud);t.textContent="Read aloud: "+(readAloud?"on":"off");
+  $("#addbtn").innerHTML="Add friends"+(reqIn.length?`<span class="badge">${reqIn.length}</span>`:"");
+  $("#mebtn").innerHTML=me?av(me.uid):"";
+}
+function renderRail(){
+  const homeNew=Object.keys(chats).some(id=>unread(id)&&(chats[id].type==="dm"||!gameOf(chats[id].game)||chats[id].game==="hive"));
+  $("#rail").innerHTML=`<button data-s="home" class="${server==="home"?"cur":""}" title="The Hive: all your chats">${beeSVG("bbR")}${homeNew||reqIn.length?'<span class="dot"></span>':""}</button><span class="sep"></span>`+
+    GAMES.map(g=>`<button data-s="${g.k}" class="${server===g.k?"cur":""}" title="${esc(g.name)}">${hex(g)}${Object.keys(chats).some(id=>chats[id].game===g.k&&unread(id))?'<span class="dot"></span>':""}</button>`).join("");
+}
+function chatBtn(id,c){
+  const dm=c.type==="dm",o=dm?other(c):null,g=gameOf(c.game);
+  const lead=dm?`<span class="avw">${av(o,c)}${online(o)?'<span class="on"></span>':""}</span>`:(g?hex(g):hex(HANG));
+  const sub=dm?playing(o):(c.members.length+" people"+(c.last?" · "+(c.last.by===me.uid?"You":nameOf(c.last.by,c))+": "+c.last.text:""));
+  return`<button class="ch${id===cur?" cur":""}${unread(id)?" new":""}" data-c="${esc(id)}">${lead}<span class="nm">${esc(chatTitle(c))}<small>${esc(sub)}</small></span>${unread(id)?"<i></i>":""}</button>`;
+}
+function renderChans(){
+  const el=$("#chans");let h="";
+  if(server==="home"){
+    const dms=sortedChats(c=>c.type==="dm"),groups=sortedChats(c=>c.type==="group");
+    const noDm=Object.keys(friends).filter(f=>!chats[dmId(f)]);
+    h=`<h2>The Hive</h2><p class="sub">All your chats with friends</p>`+
+      `<h3>Direct messages</h3>`+(dms.map(([id,c])=>chatBtn(id,c)).join("")+noDm.map(f=>`<button class="ch" data-f="${esc(f)}"><span class="avw">${av(f)}${online(f)?'<span class="on"></span>':""}</span><span class="nm">${esc(nameOf(f))}<small>${esc(playing(f))}</small></span></button>`).join("")||`<p class="empty">No friends yet. Press Add friends to swap codes.</p>`)+
+      `<h3>Groups <button data-new="">New group</button></h3>`+(groups.map(([id,c])=>chatBtn(id,c)).join("")||`<p class="empty">Make a group to chat with a few friends at once.</p>`);
+  }else{
+    const g=gameOf(server),here=Object.keys(friends).filter(f=>online(f)&&fstat[f].game===g.k),groups=sortedChats(c=>c.type==="group"&&c.game===g.k);
+    h=`<h2>${esc(g.name)}</h2><p class="sub">${esc(g.blurb)}</p><div class="play">${g.url?`<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Play ${esc(g.name)}</a>`:`<button disabled>Not online yet</button>`}</div>`+
+      `<h3>Friends playing now</h3>`+(here.map(f=>`<button class="ch${cur===dmId(f)?" cur":""}" data-f="${esc(f)}"><span class="avw">${av(f)}<span class="on"></span></span><span class="nm">${esc(nameOf(f))}<small>Playing ${esc(g.name)}</small></span>${unread(dmId(f))?"<i></i>":""}</button>`).join("")||`<p class="empty">None of your friends are playing right now.</p>`)+
+      `<h3>${esc(g.name)} groups <button data-new="${g.k}">New group</button></h3>`+(groups.map(([id,c])=>chatBtn(id,c)).join("")||`<p class="empty">Make a group for your ${esc(g.name)} crew.</p>`);
+  }
+  el.innerHTML=h;
+}
+function renderHead(){
+  const c=cur&&chats[cur],el=$("#chathd");
+  if(!c){el.innerHTML=beeSVG("bbC")+`<div><h2>The Hive</h2><p>Pick a chat on the left</p></div>`;return;}
+  if(c.type==="dm"){const o=other(c);el.innerHTML=`<span class="avw">${av(o,c)}${online(o)?'<span class="on"></span>':""}</span><div><h2>${esc(nameOf(o,c))}</h2><p>${esc(playing(o)||(friends[o]?"":"No longer friends"))}</p></div><button data-card="${esc(o)}">Profile</button>`;}
+  else{const g=gameOf(c.game)||HANG;el.innerHTML=`${hex(g)}<div><h2>${esc(c.title)}</h2><p>${esc(c.members.map(u=>nameOf(u,c)).join(", "))}</p></div>${c.members.length<MAXGROUP?'<button id="grpadd">Add friend</button>':""}<button id="grpleave" class="bad">Leave</button>`;}
+}
+function renderMsgs(){
+  const el=$("#msgs"),c=cur&&chats[cur];
+  if(!c){
+    const nf=!Object.keys(friends).length;
+    el.innerHTML=`<div class="start">${beeSVG("bbM")}<h3>${nf?"Add your first friend":"Welcome back"}</h3><p>${nf?"Give a friend your code and type in theirs. When they accept, you can chat while you play.":"Pick a friend or a group on the left, or make a new group."}</p>${myProf?`<p>Your friend code: <b style="color:var(--honey);font-size:18px">${esc(fmtCode(myProf.code))}</b></p>`:""}<button class="pri" data-open="add">Add friends</button></div>`;
+    show("#compose",false);return;
+  }
+  const near=el.scrollHeight-el.scrollTop-el.clientHeight<120,dm=c.type==="dm",o=dm?other(c):null;
+  let h=`<div class="start">${dm?av(o,c):hex(gameOf(c.game)||HANG)}<h3>${esc(chatTitle(c))}</h3><p>${dm?"This is the start of your messages with "+esc(nameOf(o,c))+". Say hi!":"This is the start of the group. Everyone here is a friend of someone in it."}</p></div>`;
+  let prev=null;
+  for(const m of msgs){
+    const d=dayOf(m.at);if(!prev||dayOf(prev.at)!==d)h+=`<div class="day">${d}</div>`;
+    const first=!prev||prev.by!==m.by||m.at-prev.at>300000||dayOf(prev.at)!==d,mine=m.by===me.uid;
+    h+=`<div class="m${first?" first":""}${SHOUTS.includes(m.text)?" shout":""}">`+(first?`${av(m.by,c)}<div class="who"><b>${esc(mine?nameOf(me.uid):(fprof[m.by]&&fprof[m.by].name)||m.name)}</b><small>${clock(m.at)}</small></div>`:"")+
+      `<div class="tx">${esc(m.text)}</div><button class="act${mine?"":" bad"}" data-${mine?"del":"rep"}="${esc(m.id)}">${mine?"Delete":"Report"}</button></div>`;
+    prev=m;
+  }
+  el.innerHTML=h;if(near||el.dataset.c!==cur)el.scrollTop=el.scrollHeight;el.dataset.c=cur;
+  const can=!dm||!!friends[o];show("#compose",true);$("#form").hidden=!can;$("#shouts").hidden=!can;
+  if(!can)note("You're no longer friends, so you can't send messages here.",1);
+  renderTyping();
+}
+function renderTyping(){const c=cur&&chats[cur],t=Object.keys(typingIn).filter(u=>u!==me.uid).map(u=>nameOf(u,c));$("#typing").textContent=t.length?t.slice(0,3).join(", ")+(t.length>1?" are":" is")+" typing…":"";}
+function personRow(uid){
+  return`<div class="p${online(uid)?"":" off"}"><span class="avw">${av(uid)}${online(uid)?'<span class="on"></span>':""}</span><div data-card="${esc(uid)}" role="button" tabindex="0"><b>${esc(nameOf(uid))}</b><small>${esc(playing(uid)||"Offline")}</small></div><button data-f="${esc(uid)}">Chat</button></div>`;
+}
+function renderPeople(){
+  const ids=Object.keys(friends),on=ids.filter(online),off=ids.filter(u=>!online(u)).sort((a,b)=>((fstat[b]||{}).last||0)-((fstat[a]||{}).last||0));
+  let h="";
+  for(const g of [...GAMES,HANG]){const l=on.filter(u=>(gameOf(fstat[u].game)||HANG).k===g.k);if(l.length)h+=`<h3>${g.k==="hive"?"Online":"Playing "+esc(g.name)} · ${l.length}</h3>`+l.map(personRow).join("");}
+  if(off.length)h+=`<h3>Offline · ${off.length}</h3>`+off.map(personRow).join("");
+  if(!ids.length)h=`<h3>Friends</h3><p class="who">Your friends show up here, with the game they're playing.</p><p class="who"><button class="pri" data-open="add">Add friends</button></p>`;
+  $("#people").innerHTML=h;
+}
+function renderAll(){if(!me)return;renderHeader();renderRail();renderChans();renderHead();renderMsgs();renderPeople();}
+function note(t,warn){const n=$("#note");n.textContent=t;n.classList.toggle("warn",!!warn);}
+
+/* ---------- chats ---------- */
+function openChat(cid){
+  if(unsubMsgs){unsubMsgs();unsubMsgs=null;}if(unsubTyping){unsubTyping();unsubTyping=null;}stopTyping();
+  cur=cid;msgs=[];typingIn={};LS.set("hive-chat",cid||"");note("");
+  if(cid&&chats[cid]){
+    unsubMsgs=onSnapshot(query(collection(fs,"chats",cid,"messages"),orderBy("at","desc"),limit(150)),s=>{
+      msgs=s.docs.map(d=>{const v=d.data({serverTimestamps:"estimate"});return{id:d.id,by:v.by,name:v.name,text:String(v.text||""),at:ms(v.at)||Date.now()};}).reverse();
+      markRead(cid);renderMsgs();renderRail();renderChans();
+    },e=>note(bad(e),1));
+    unsubTyping=onValue(ref(rt,"typing/"+cid),s=>{typingIn=s.val()||{};renderTyping();},()=>{});
+    markRead(cid);
+  }
+  $("#app").classList.remove("nav","ppl");renderAll();
+}
+async function openDM(f){
+  const cid=dmId(f);server=server==="home"||!fstat[f]||fstat[f].game!==server?"home":server;
+  if(!chats[cid]){
+    try{const s=await getDoc(doc(fs,"chats",cid));
+      if(!s.exists()){const mem=[me.uid,f].sort();await setDoc(doc(fs,"chats",cid),{type:"dm",title:"",game:"",members:mem,names:{[me.uid]:myProf.name,[f]:nameOf(f)},created:serverTimestamp(),last:null});}
+    }catch(e){note(bad(e),1);return;}
+    chats[cid]=chats[cid]||{type:"dm",members:[me.uid,f].sort(),names:{},last:null};
+  }
+  openChat(cid);
+}
+async function send(text){
+  text=text.trim().slice(0,1000);const cid=cur;if(!text||!cid)return;
+  const b=writeBatch(fs);
+  b.set(doc(collection(fs,"chats",cid,"messages")),{by:me.uid,name:myProf.name,text,at:serverTimestamp()});
+  b.update(doc(fs,"chats",cid),{last:{by:me.uid,text:text.slice(0,80),at:serverTimestamp()}});
+  stopTyping();
+  try{await b.commit();}catch(e){$("#text").value=text;note(bad(e),1);}
+}
+function notify(cid,c){
+  if(cid!==cur||document.hidden)ping();
+  if(readAloud&&"speechSynthesis" in window){const where=c.type==="dm"?"":" in "+c.title;speechSynthesis.speak(new SpeechSynthesisUtterance(nameOf(c.last.by,c)+where+" says: "+c.last.text));}
+}
+function ping(){try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;o.frequency.setValueAtTime(1320,audio.currentTime+.08);g.gain.setValueAtTime(.08,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.3);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.3);}catch(e){}}
+
+/* ---------- typing ---------- */
+let typingT=0,typingAt=null;
+function startTyping(){if(!cur)return;if(typingAt!==cur){stopTyping();typingAt=cur;const r=ref(rt,"typing/"+cur+"/"+me.uid);set(r,true).catch(()=>{});onDisconnect(r).remove().catch(()=>{});}clearTimeout(typingT);typingT=setTimeout(stopTyping,4000);}
+function stopTyping(){clearTimeout(typingT);if(typingAt){remove(ref(rt,"typing/"+typingAt+"/"+me.uid)).catch(()=>{});typingAt=null;}}
+
+/* ---------- friends ---------- */
+function watchFriend(f){
+  if(friendUnsubs[f])return;
+  const a=onSnapshot(doc(fs,"users",f),s=>{if(s.exists())fprof[f]=s.data();renderAll();},()=>{});
+  const b=onValue(ref(rt,"status/"+f),s=>{fstat[f]=s.val();renderRail();renderChans();renderHead();renderPeople();},()=>{});
+  friendUnsubs[f]=()=>{a();b();};
+}
+function dropFriend(f){if(friendUnsubs[f]){friendUnsubs[f]();delete friendUnsubs[f];}delete fstat[f];}
+async function sendRequest(raw){
+  const code=String(raw).toUpperCase().replace(/[^A-Z0-9]/g,"");const err=$("#adderr");
+  if(code.length!==8){err.textContent="Friend codes have 8 letters and numbers, like ABCD-2345.";return;}
+  if(code===myProf.code){err.textContent="That's your own code. Ask a friend for theirs.";return;}
+  try{
+    const s=await getDoc(doc(fs,"codes",code));if(!s.exists()){err.textContent="No one has that code. Check it and try again.";return;}
+    const to=s.data().uid;
+    if(friends[to]){err.textContent="You're already friends.";return;}
+    const back=reqIn.find(r=>r.from===to);if(back){await accept(back);err.textContent="You were already invited by them, so you're now friends!";return;}
+    await setDoc(doc(fs,"requests",to+"_"+me.uid),{from:me.uid,to,name:myProf.name,at:serverTimestamp()});
+    err.textContent="Request sent. You'll be friends when they accept.";$("#addcode").value="";
+  }catch(e){err.textContent=e&&e.code==="permission-denied"?"You can't send a request to that person.":bad(e);}
+}
+async function accept(r){
+  const b=writeBatch(fs);
+  b.set(doc(fs,"users",me.uid,"friends",r.from),{since:serverTimestamp()});
+  b.set(doc(fs,"users",r.from,"friends",me.uid),{since:serverTimestamp()});
+  b.delete(doc(fs,"requests",me.uid+"_"+r.from));
+  await b.commit();
+}
+async function unfriend(f){
+  const b=writeBatch(fs);b.delete(doc(fs,"users",me.uid,"friends",f));b.delete(doc(fs,"users",f,"friends",me.uid));await b.commit();
+}
+async function block(f){
+  await setDoc(doc(fs,"users",me.uid,"blocked",f),{name:nameOf(f),at:serverTimestamp()});
+  if(friends[f])await unfriend(f);
+  const r=reqIn.find(x=>x.from===f);if(r)await deleteDoc(doc(fs,"requests",me.uid+"_"+f)).catch(()=>{});
+}
+async function report(about,text){
+  await setDoc(doc(collection(fs,"reports")),{by:me.uid,about,chat:cur||"",text:String(text||"").slice(0,1000),at:serverTimestamp()});
+}
+function renderReqs(){
+  let h="";
+  if(reqIn.length)h+=`<h3>Friend requests</h3>`+reqIn.map(r=>`<div class="p"><span class="av" style="background:#6b7580">${esc(String(r.name).slice(0,1))}</span><div><b>${esc(r.name)}</b><small>Wants to be your friend</small></div><button class="pri" data-acc="${esc(r.from)}">Accept</button><button data-dec="${esc(r.from)}">No</button><button class="bad" data-blk="${esc(r.from)}" data-nm="${esc(r.name)}">Block</button></div>`).join("");
+  if(reqOut.length)h+=`<h3>Waiting for them to accept</h3>`+reqOut.map(r=>`<div class="p"><span class="av" style="background:#6b7580">?</span><div><b>Request sent</b><small>${esc(ago(ms(r.at)))}</small></div><button data-can="${esc(r.to)}">Cancel</button></div>`).join("");
+  $("#reqs").innerHTML=h;
+}
+function openCard(uid){
+  const c=$("#cardbody");
+  c.innerHTML=`<div class="ovtop"><div class="row">${av(uid).replace('class="av"','class="av" style="width:56px;height:56px;font-size:24px;background:'+esc(colorOf(uid))+'"')}<div><h2 style="margin:0">${esc(nameOf(uid))}</h2><p style="margin:0">${esc(playing(uid)||"Offline")}</p></div></div><button data-close>Close</button></div>
+  <div class="row" style="margin-top:16px">${friends[uid]?`<button class="pri" data-f="${esc(uid)}">Message</button>`:""}${(()=>{const g=fstat[uid]&&online(uid)&&gameOf(fstat[uid].game);return g&&g.url?`<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Join them in ${esc(g.name)}</a>`:"";})()}</div>
+  <h3>If something's wrong</h3><p>Removing a friend stops their messages. Blocking also stops them from sending you new requests. Reporting tells Blue Bee Studios.</p>
+  <div class="row">${friends[uid]?`<button data-unf="${esc(uid)}">Remove friend</button>`:""}<button class="bad" data-blk="${esc(uid)}">Block</button><button class="bad" data-repu="${esc(uid)}">Report</button></div><p class="err" id="carderr" role="status"></p>`;
+  show("#card");
+}
+
+/* ---------- groups ---------- */
+let grpMode=null,grpGame="hive";
+function openGroup(mode,game){
+  grpMode=mode;grpGame=game||"hive";
+  const inGroup=mode==="add"?chats[cur].members:[];
+  const pool=Object.keys(friends).filter(f=>!inGroup.includes(f));
+  $("#grp-h").textContent=mode==="add"?"Add a friend to "+chats[cur].title:"New group";
+  show("#grp-meta",mode!=="add");$("#grp-name").required=mode!=="add";$("#grp-go").textContent=mode==="add"?"Add":"Make group";
+  $("#grp-games").innerHTML=[HANG,...GAMES].map(g=>`<button type="button" data-gg="${g.k}" class="${g.k===grpGame?"on":""}">${hex(g)}${esc(g.k==="hive"?"Any game":g.name)}</button>`).join("");
+  $("#grp-friends").innerHTML=pool.map(f=>`<label class="chk"><input type="${mode==="add"?"radio":"checkbox"}" name="gf" value="${esc(f)}">${av(f)}<span>${esc(nameOf(f))}</span></label>`).join("")||`<p class="who" style="padding:0">${mode==="add"?"All your friends are already in this group.":"Add some friends first."}</p>`;
+  $("#grperr").textContent="";$("#grp-name").value="";show("#grp");
+}
+$("#grp-games").addEventListener("click",e=>{const b=e.target.closest("[data-gg]");if(!b)return;grpGame=b.dataset.gg;$("#grp-games").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));});
+$("#grpform").addEventListener("submit",async e=>{
+  e.preventDefault();const picked=[...document.querySelectorAll('#grp-friends input:checked')].map(i=>i.value),err=$("#grperr");
+  if(!picked.length){err.textContent="Pick at least one friend.";return;}
+  try{
+    if(grpMode==="add"){const c=chats[cur],f=picked[0];await updateDoc(doc(fs,"chats",cur),{members:[...c.members,f],names:{...c.names,[f]:nameOf(f)}});}
+    else{
+      if(picked.length>MAXGROUP-1){err.textContent=`Groups can have up to ${MAXGROUP} people.`;return;}
+      const title=$("#grp-name").value.replace(/\s+/g," ").trim().slice(0,40);if(!title)return;
+      const r=doc(collection(fs,"chats")),names={[me.uid]:myProf.name};picked.forEach(f=>names[f]=nameOf(f));
+      await setDoc(r,{type:"group",title,game:grpGame,members:[me.uid,...picked],names,created:serverTimestamp(),last:null});
+      chats[r.id]={type:"group",title,game:grpGame,members:[me.uid,...picked],names,last:null};
+      if(gameOf(grpGame)&&grpGame!=="hive")server=grpGame;openChat(r.id);
+    }
+    show("#grp",false);
+  }catch(x){err.textContent=bad(x);}
+});
+
+/* ---------- pick a game ---------- */
+function renderPick(){$("#lv").innerHTML=[...GAMES,HANG].map(g=>`<button data-g="${g.k}" class="${myGame===g.k?"on":""}">${hex(g)}<b>${esc(g.name)}</b><span>${esc(g.blurb)}</span></button>`).join("");}
+function presence(){const r=ref(rt,"status/"+me.uid);
+  onDisconnect(r).set({state:"offline",game:myGame||"hive",last:rtNow()}).then(()=>set(r,{state:"online",game:myGame||"hive",last:rtNow()})).catch(()=>{});}
+async function setGame(k){
+  myGame=k;LS.set("hive-game",k);show("#pick",false);presence();
+  if(GAMES.some(g=>g.k===k))server=k;renderAll();
+  updateDoc(doc(fs,"users",me.uid),{game:k}).catch(()=>{});
+}
+
+/* ---------- sign in ---------- */
+function gate(step){show("#gate",!!step);show("#g-setup",step==="setup");show("#g-in",step==="in");show("#g-name",step==="name");}
+const authMsg=e=>({"auth/invalid-credential":"That email and password don't match.","auth/wrong-password":"That email and password don't match.","auth/user-not-found":"No account with that email. Press Create account.","auth/email-already-in-use":"There's already an account with that email. Press Sign in.","auth/weak-password":"Use at least 6 characters for your password.","auth/invalid-email":"That email doesn't look right.","auth/too-many-requests":"Too many tries. Wait a minute and try again.","auth/unauthorized-domain":"Sign-in isn't turned on for this website yet.","auth/popup-blocked":"Your browser blocked the sign-in window. Allow pop-ups and try again.","auth/network-request-failed":"Can't reach the internet."}[e&&e.code]||"Couldn't sign in. Try again.");
+$("#g-google").addEventListener("click",()=>{$("#g-err").textContent="";signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{if(e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request")$("#g-err").textContent=authMsg(e);});});
+$("#g-form").addEventListener("submit",e=>{e.preventDefault();$("#g-err").textContent="";signInWithEmailAndPassword(auth,$("#g-email").value.trim(),$("#g-pass").value).catch(x=>$("#g-err").textContent=authMsg(x));});
+$("#g-create").addEventListener("click",()=>{const f=$("#g-form");if(!f.reportValidity())return;$("#g-err").textContent="";createUserWithEmailAndPassword(auth,$("#g-email").value.trim(),$("#g-pass").value).catch(x=>$("#g-err").textContent=authMsg(x));});
+$("#g-forgot").addEventListener("click",()=>{const em=$("#g-email").value.trim();if(!em){$("#g-err").textContent="Type your email first, then press Forgot password.";return;}sendPasswordResetEmail(auth,em).then(()=>$("#g-err").textContent="Check your email for a link to reset your password.",x=>$("#g-err").textContent=authMsg(x));});
+$("#g-out").addEventListener("click",()=>signOut(auth));
+$("#g-name").addEventListener("submit",async e=>{
+  e.preventDefault();const name=cleanName($("#g-nm").value),err=$("#g-nerr");if(!name)return;err.textContent="";
+  const color=COLORS[Math.floor(Math.random()*COLORS.length)];
+  for(let i=0;i<5;i++){
+    let code="";const r=crypto.getRandomValues(new Uint32Array(8));for(const n of r)code+=CODECH[n%CODECH.length];
+    try{await runTransaction(fs,async tx=>{const c=await tx.get(doc(fs,"codes",code));if(c.exists())throw{code:"taken"};tx.set(doc(fs,"codes",code),{uid:me.uid});tx.set(doc(fs,"users",me.uid),{name,code,color,game:"",created:serverTimestamp()});});
+      return begin();}catch(x){if(x.code!=="taken"){err.textContent=bad(x);return;}}
+  }
+  err.textContent="Couldn't make your friend code. Try again.";
+});
+
+/* ---------- start once signed in with a profile ---------- */
+async function begin(){
+  const s=await getDoc(doc(fs,"users",me.uid));if(!s.exists()){gate("name");$("#g-nm").value=cleanName(me.displayName||"");return;}
+  myProf=s.data();gate(null);ready=true;started=Date.now();
+  unsubs.push(onSnapshot(doc(fs,"users",me.uid),d=>{if(d.exists()){myProf=d.data();$("#mycode").textContent=fmtCode(myProf.code);renderAll();}}));
+  unsubs.push(onSnapshot(collection(fs,"users",me.uid,"friends"),s=>{
+    const next={};s.docs.forEach(d=>next[d.id]=d.data());
+    Object.keys(friends).filter(f=>!next[f]).forEach(dropFriend);friends=next;Object.keys(friends).forEach(watchFriend);renderAll();
+  },()=>{}));
+  unsubs.push(onSnapshot(query(collection(fs,"requests"),where("to","==",me.uid)),s=>{reqIn=s.docs.map(d=>d.data());renderReqs();renderHeader();renderRail();},()=>{}));
+  unsubs.push(onSnapshot(query(collection(fs,"requests"),where("from","==",me.uid)),s=>{reqOut=s.docs.map(d=>d.data());renderReqs();},()=>{}));
+  unsubs.push(onSnapshot(collection(fs,"users",me.uid,"blocked"),s=>{blocked=s.docs.map(d=>({id:d.id,...d.data()}));
+    $("#blocked").innerHTML=blocked.length?`<h3>Blocked</h3>`+blocked.map(b=>`<div class="p"><span class="av" style="background:#6b7580">${esc(String(b.name||"?").slice(0,1))}</span><div><b>${esc(b.name||"Someone")}</b></div><button data-unb="${esc(b.id)}">Unblock</button></div>`).join(""):"";},()=>{}));
+  unsubs.push(onSnapshot(query(collection(fs,"chats"),where("members","array-contains",me.uid)),s=>{
+    for(const ch of s.docChanges()){
+      const id=ch.doc.id;if(ch.type==="removed"){delete chats[id];if(cur===id)openChat(null);continue;}
+      const c=ch.doc.data({serverTimestamps:"estimate"}),was=chats[id];chats[id]=c;
+      if(c.last&&c.last.by!==me.uid&&ms(c.last.at)>started&&(!was||!was.last||ms(was.last.at)<ms(c.last.at)))notify(id,c);
+      if(id===cur)markRead(id);
+    }
+    if(cur&&!chats[cur]&&!cur.includes("_"))openChat(null);
+    renderAll();
+  },()=>{}));
+  presence();
+  const saved=LS.get("hive-chat");
+  renderPick();show("#pick");
+  setTimeout(()=>{if(saved&&chats[saved])openChat(saved);else renderAll();},600);
+}
+function end(){unsubs.forEach(u=>u());unsubs=[];Object.keys(friendUnsubs).forEach(dropFriend);if(unsubMsgs)unsubMsgs();if(unsubTyping)unsubTyping();
+  friends={};fprof={};chats={};msgs=[];reqIn=[];reqOut=[];cur=null;ready=false;myProf=null;}
+
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button,[data-card]");if(!t)return;const d=t.dataset;
+  if("close" in d){t.closest(".ov").hidden=true;return;}
+  if(d.open==="add"){$("#adderr").textContent="";renderReqs();show("#add");return;}
+  if(d.f){show("#card",false);openDM(d.f);return;}
+  if(d.c){openChat(d.c);return;}
+  if(d.s){server=d.s;renderAll();if(innerWidth<=760)$("#app").classList.add("nav");return;}
+  if(d.new!==undefined){openGroup("new",d.new||"hive");return;}
+  if(d.card){openCard(d.card);return;}
+  try{
+    if(d.acc){await accept(reqIn.find(r=>r.from===d.acc));return;}
+    if(d.dec){await deleteDoc(doc(fs,"requests",me.uid+"_"+d.dec));return;}
+    if(d.can){await deleteDoc(doc(fs,"requests",d.can+"_"+me.uid));return;}
+    if(d.unb){await deleteDoc(doc(fs,"users",me.uid,"blocked",d.unb));return;}
+    if(d.blk){if(!fprof[d.blk]&&d.nm)fprof[d.blk]={name:d.nm};await block(d.blk);show("#card",false);if(cur&&chats[cur]&&chats[cur].type==="dm"&&other(chats[cur])===d.blk)openChat(null);return;}
+    if(d.unf){await unfriend(d.unf);show("#card",false);return;}
+    if(d.repu){await report(d.repu,"");$("#carderr").textContent="Thanks. Your report was sent to Blue Bee Studios.";return;}
+    if(d.rep){const m=msgs.find(x=>x.id===d.rep);if(m){await report(m.by,m.text);t.textContent="Reported";t.disabled=true;}return;}
+    if(d.del){await deleteDoc(doc(fs,"chats",cur,"messages",d.del));return;}
+  }catch(x){note(bad(x),1);const ce=$("#carderr");if(ce)ce.textContent=bad(x);}
+  if(t.id==="grpadd")openGroup("add");
+  if(t.id==="grpleave"){const c=chats[cur],id=cur,n={...c.names};delete n[me.uid];
+    try{await updateDoc(doc(fs,"chats",id),{members:c.members.filter(u=>u!==me.uid),names:n});delete chats[id];openChat(null);}catch(x){note(bad(x),1);}}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.matches("[data-card]")){openCard(e.target.dataset.card);}
+  if(e.key==="Escape"){["#add","#grp","#card","#acct"].forEach(s=>show(s,false));if(myGame)show("#pick",false);$("#app").classList.remove("nav","ppl");}
+});
+$("#lv").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(b)setGame(b.dataset.g);});
+$("#status").addEventListener("click",()=>{renderPick();show("#pick");});
+$("#addbtn").addEventListener("click",()=>{$("#adderr").textContent="";renderReqs();show("#add");});
+$("#addform").addEventListener("submit",e=>{e.preventDefault();sendRequest($("#addcode").value);});
+$("#copycode").addEventListener("click",()=>{navigator.clipboard.writeText(fmtCode(myProf.code)).then(()=>$("#copied").textContent="Copied!",()=>$("#copied").textContent="Select the code and copy it.");});
+$("#mebtn").addEventListener("click",()=>{$("#acct-nm").value=myProf?myProf.name:"";$("#accterr").textContent="";show("#acct");});
+$("#acctform").addEventListener("submit",async e=>{e.preventDefault();const n=cleanName($("#acct-nm").value);if(!n)return;try{await updateDoc(doc(fs,"users",me.uid),{name:n});$("#accterr").textContent="Saved.";}catch(x){$("#accterr").textContent=bad(x);}});
+$("#signout").addEventListener("click",async()=>{show("#acct",false);try{await set(ref(rt,"status/"+me.uid),{state:"offline",game:myGame||"hive",last:rtNow()});}catch(e){}signOut(auth);});
+$("#form").addEventListener("submit",e=>{e.preventDefault();const t=$("#text"),v=t.value;t.value="";t.style.height="";send(v);});
+$("#text").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#form").requestSubmit();}});
+$("#text").addEventListener("input",e=>{const t=e.target;t.style.height="";t.style.height=Math.min(t.scrollHeight,140)+"px";if(t.value)startTyping();else stopTyping();});
+$("#shouts").innerHTML=SHOUTS.map(s=>`<button type="button" data-shout>${esc(s)}</button>`).join("");
+$("#shouts").addEventListener("click",e=>{const b=e.target.closest("[data-shout]");if(b)send(b.textContent);});
+$("#navbtn").addEventListener("click",()=>$("#app").classList.toggle("nav"));
+$("#pplbtn").addEventListener("click",()=>$("#app").classList.toggle("ppl"));
+$("#veil").addEventListener("click",()=>$("#app").classList.remove("nav","ppl"));
+$("#tts").addEventListener("click",()=>{readAloud=!readAloud;LS.set("hive-tts",readAloud?"1":"0");if(!readAloud)speechSynthesis.cancel();renderHeader();});
+/* talk instead of typing (Chrome and Edge) */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const rec=new SR();rec.interimResults=true;rec.lang=navigator.language||"en-US";let base="",live=false;$("#mic").hidden=false;
+  rec.onresult=e=>{let s="";for(const r of e.results)s+=r[0].transcript;$("#text").value=(base?base+" ":"")+s;};
+  rec.onend=()=>{live=false;$("#mic").classList.remove("live");$("#mic").textContent="Talk";$("#text").focus();};
+  rec.onerror=e=>{if(e.error==="not-allowed")note("Your browser blocked the microphone. You can still type.",1);};
+  $("#mic").addEventListener("click",()=>{if(live){rec.stop();return;}base=$("#text").value;try{rec.start();live=true;$("#mic").classList.add("live");$("#mic").textContent="Stop";}catch(e){}});}
+
+/* ---------- boot ---------- */
+if(!FIREBASE_CONFIG){gate("setup");}
+else{
+  fb=initializeApp(FIREBASE_CONFIG);auth=getAuth(fb);fs=getFirestore(fb);rt=getDatabase(fb);
+  onAuthStateChanged(auth,u=>{
+    if(!u){end();me=null;gate("in");return;}
+    me=u;begin().catch(e=>{gate("in");$("#g-err").textContent=bad(e);});
+  });
+}
+</script>
+</body>
+</html>

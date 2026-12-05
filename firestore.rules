@@ -1,0 +1,128 @@
+rules_version = '2';
+// Blue Bee Hive: friends-only chat.
+// Paste this into Firebase console > Firestore Database > Rules, then press Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isFriend(u) { return exists(/databases/$(database)/documents/users/$(me())/friends/$(u)); }
+    function blockedBy(u) { return exists(/databases/$(database)/documents/users/$(u)/blocked/$(me())); }
+    function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
+    // Friend codes: anyone signed in can look up one code, nobody can list them.
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && code.matches('^[A-HJ-NP-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == me();
+    }
+
+    // Profiles: you and your friends can read them; only you can change yours.
+    match /users/{uid} {
+      function okProfile() {
+        return request.resource.data.keys().hasOnly(['name', 'code', 'color', 'game', 'created'])
+          && str(request.resource.data.name, 24)
+          && request.resource.data.color is string && request.resource.data.color.size() <= 9
+          && request.resource.data.game is string && request.resource.data.game.size() <= 10;
+      }
+      allow read: if signedIn() && (uid == me() || isFriend(uid));
+      allow create: if signedIn() && uid == me() && okProfile()
+        && getAfter(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.uid == me();
+      allow update: if signedIn() && uid == me() && okProfile()
+        && request.resource.data.code == resource.data.code;
+
+      // Friendship is made only by accepting a request, and either friend can end it.
+      match /friends/{fid} {
+        allow read: if signedIn() && uid == me();
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['since'])
+          && ((uid == me() && exists(/databases/$(database)/documents/requests/$(uid + '_' + fid)))
+           || (fid == me() && exists(/databases/$(database)/documents/requests/$(fid + '_' + uid))));
+        allow delete: if signedIn() && (uid == me() || fid == me());
+      }
+
+      match /blocked/{bid} {
+        allow read, write: if signedIn() && uid == me();
+      }
+    }
+
+    // Friend requests: id is "<to>_<from>".
+    match /requests/{rid} {
+      allow read: if signedIn() && (resource.data.to == me() || resource.data.from == me());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'name', 'at'])
+        && request.resource.data.from == me()
+        && request.resource.data.to is string
+        && request.resource.data.to != me()
+        && rid == request.resource.data.to + '_' + me()
+        && str(request.resource.data.name, 24)
+        && request.resource.data.at == request.time
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.to))
+        && !blockedBy(request.resource.data.to)
+        && !isFriend(request.resource.data.to);
+      allow delete: if signedIn() && (resource.data.to == me() || resource.data.from == me());
+    }
+
+    // Chats: only members can see them. Everyone added must be a friend of whoever adds them.
+    match /chats/{cid} {
+      function newMem() { return request.resource.data.members; }
+      function okMember(i) { return newMem().size() <= i || newMem()[i] == me() || isFriend(newMem()[i]); }
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+      allow read: if signedIn() && (resource == null || me() in resource.data.members);
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['type', 'title', 'game', 'members', 'names', 'created', 'last'])
+        && newMem() is list && newMem().size() >= 2 && newMem().size() <= 8
+        && me() in newMem()
+        && request.resource.data.last == null
+        && request.resource.data.names is map
+        && request.resource.data.game is string && request.resource.data.game.size() <= 10
+        && ((request.resource.data.type == 'dm' && newMem().size() == 2
+              && newMem()[0] < newMem()[1] && cid == newMem()[0] + '_' + newMem()[1])
+         || (request.resource.data.type == 'group' && newMem()[0] == me()
+              && str(request.resource.data.title, 40)))
+        && okMember(0) && okMember(1) && okMember(2) && okMember(3)
+        && okMember(4) && okMember(5) && okMember(6) && okMember(7);
+
+      allow update: if signedIn() && me() in resource.data.members && (
+        // newest-message preview, rename, change game
+        (changed().hasOnly(['last', 'title', 'game', 'names'])
+          && (!('last' in changed()) || request.resource.data.last.by == me())
+          && (resource.data.type == 'dm' || str(request.resource.data.title, 40)))
+        // add one friend to a group
+        || (resource.data.type == 'group' && changed().hasOnly(['members', 'names'])
+          && newMem().size() <= 8 && newMem().hasAll(resource.data.members)
+          && newMem().removeAll(resource.data.members).size() == 1
+          && isFriend(newMem().removeAll(resource.data.members)[0]))
+        // leave a group
+        || (resource.data.type == 'group' && changed().hasOnly(['members', 'names'])
+          && newMem() == resource.data.members.removeAll([me()]))
+      );
+
+      match /messages/{mid} {
+        function chat() { return get(/databases/$(database)/documents/chats/$(cid)).data; }
+        allow read: if signedIn() && me() in chat().members;
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['by', 'name', 'text', 'at'])
+          && request.resource.data.by == me()
+          && str(request.resource.data.text, 1000)
+          && str(request.resource.data.name, 24)
+          && request.resource.data.at == request.time
+          && me() in chat().members
+          && (chat().type != 'dm' || isFriend(chat().members.removeAll([me()])[0]));
+        allow delete: if signedIn() && resource.data.by == me();
+      }
+    }
+
+    // Reports: anyone signed in can send one; only you can read them, in the Firebase console.
+    match /reports/{rid} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['by', 'about', 'chat', 'text', 'at'])
+        && request.resource.data.by == me()
+        && request.resource.data.at == request.time
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+    }
+  }
+}

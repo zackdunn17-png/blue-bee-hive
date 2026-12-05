@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "status": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['state', 'last']) && (newData.child('state').val() === 'online' || newData.child('state').val() === 'offline') && newData.child('last').isNumber() && (!newData.child('game').exists() || (newData.child('game').isString() && newData.child('game').val().length <= 10))"
+      }
+    },
+    "typing": {
+      "$chat": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    }
+  }
+}
